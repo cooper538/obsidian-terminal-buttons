@@ -1,106 +1,76 @@
-# Skill Runner — Obsidian plugin
+# Terminal Buttons — Obsidian plugin
 
-Launch **Claude Code skills** (and any other CLI) straight from Obsidian — a fuzzy
-skill picker in the command palette, configurable launch **profiles** (the universal
-replacement for shell aliases like `cla-sha`), and an embedded **interactive terminal**.
+An embedded terminal in Obsidian with **configurable macro buttons**. The panel runs a
+persistent shell (PowerShell by default) you can type into like any terminal, plus a
+toolbar of buttons you define. Each button plays a **macro** — a keystroke sequence —
+into the running shell. A button labelled "Claude" can run `cla-sha<enter>`; another can
+launch it, wait, and run a command.
 
-> Status: **skeleton / v0.1**. Architecture is wired end-to-end; needs Node.js to build
-> and an electron-rebuild of `node-pty` for the interactive terminal.
-
-## Why
-
-Existing Claude-in-Obsidian plugins are all chat/sidebar assistants. None of them is a
-*skill launcher*: discover your installed skills, pick one, run it. This plugin fills
-that gap and stays CLI-agnostic — Claude is just the default profile.
+> Desktop only. Windows-focused (uses winpty); the build is generic.
 
 ## Concepts
 
-### Skills
-Discovered by scanning **skill roots** for `*/SKILL.md` (and legacy `*.md` command files),
-reading `name` + `description` from the frontmatter. Defaults:
+### Persistent shell
+On open the plugin spawns the configured shell (default `pwsh`) in an xterm.js terminal
+(WebGL renderer). Configure command / args / cwd / env in settings.
 
-```
-~/.claude/skills
-~/.claude-shared/skills
-{vaultPath}/.claude/skills
-```
+### Macro buttons
+Each button has a **label** and a **macro**. Macro syntax:
 
-Each skill becomes a command in the palette (assignable hotkey) and shows in the picker.
-
-### Profiles (a.k.a. aliases)
-A shell alias such as `cla-sha` is **not a spawnable executable** — it's a shell wrapper.
-A *profile* captures the same thing explicitly:
-
-| Field | Example |
+| Token | Effect |
 |---|---|
-| `command` | `claude` (or `C:\Users\Tomas\binaries\cla-sha.cmd`) |
-| `launchArgs` | `[]` interactive · `-p {prompt}` headless |
-| `env` | `CLAUDE_CONFIG_DIR=%USERPROFILE%\.claude-shared` |
-| `cwd` | empty = vault root |
-| `mode` | `interactive` \| `headless` |
-| `sendOnReady` | `{prompt}` — typed into the TUI once launched |
+| literal text | typed as-is |
+| `<enter>` / `<cr>` | Enter |
+| `<wait:300>` (`<wait 300>`, `<wait+300>`) | pause N ms |
+| `<tab>` `<esc>` `<space>` `<bs>` | those keys |
+| `<up>` `<down>` `<left>` `<right>` | arrows |
+| `<ctrl-c>` (`<ctrl-X>`) | control char |
+| `<<` | literal `<` |
+| `{file}` `{path}` `{selection}` `{vaultPath}` | active-note vars |
 
-`cla-sha` ships as the seeded default profile: `claude` + `CLAUDE_CONFIG_DIR`.
+Example: `cla-sha<enter><wait:1500>/status<enter>` — launch the `cla-sha` CLI, wait for it
+to boot, type `/status`, submit.
 
-### Template variables
-`{skill}` `{args}` `{prompt}` (= `/{skill} {args}`) `{vaultPath}` `{activeFile}`
-`{activeFilePath}` `{selection}` — plus `~`, `%USERPROFILE%`, `$HOME`.
-
-## Modes
-
-- **Interactive** — spawns the CLI in an xterm.js terminal (node-pty), then types
-  `/skill args` for you. Needed for skills that prompt back (`/create`, `/reflect`).
-- **Headless** — runs `claude -p "/skill args"`, captures stdout, inserts it into the
-  active note. Great for `/query`, `/status`, `/tags`.
-
-## Commands
-
-- **Run skill…** — picker → args → default profile
-- **Run skill with profile…** — pick profile first
-- **Skill: /<name>** — one per discovered skill (toggle in settings)
-- **Open Skill Runner terminal**
+### Toolbar
+`[Clear] [Restart] [Kill]` + one button per configured shortcut. Clear wipes the buffer,
+Restart relaunches the shell, Kill stops the process.
 
 ## Build
-
-### Plugin bundle
 
 ```bash
 npm install
 npm run build   # tsc typecheck + esbuild -> main.js, styles.css
 ```
 
-Copy `main.js`, `manifest.json`, `styles.css` into
-`<vault>/.obsidian/plugins/skill-runner/` and enable it. Headless mode works
-with just this.
-
 ### Native terminal (node-pty)
+The terminal needs a `node-pty` binary matching Obsidian's Electron ABI (find it via
+Ctrl+Shift+I → `process.versions.modules`). Prebuilt binaries lag new Electron, so compile:
 
-The interactive terminal needs a `node-pty` binary matching Obsidian's Electron
-ABI. Find it via the developer console (Ctrl+Shift+I): `process.versions.modules`
-(ABI) and `process.versions.electron`. Prebuilt binaries lag behind new Electron
-(e.g. Electron 39 = ABI 140), so compile from source:
-
-Prereqs: Node, VS with **Desktop development with C++** (MSVC + Windows SDK),
-Python 3, and `npm i -D node-gyp@latest` (≥ 12.1 understands VS 2026 / toolset v145).
+Prereqs: Node, VS with **Desktop development with C++** (MSVC + Windows SDK), Python 3,
+and `npm i -D node-gyp@latest` (≥ 12.1 for VS 2026 / toolset v145).
 
 ```powershell
 pwsh -File scripts/rebuild-pty.ps1 -ElectronVersion 39.8.3
 ```
 
-The script compiles `@homebridge/node-pty-prebuilt-multiarch` against the given
-Electron headers and copies the runtime payload (`*.node`, `winpty.dll`,
-`winpty-agent.exe`, `lib/`) into the vault plugin's `node_modules/`. It also
-works around two quirks: winpty's `GetCommitHash.bat`/`UpdateGenVersion.bat`
-(fail outside a git checkout — header is pre-generated) and the `SpectreMitigation`
-flag (disabled, since Spectre-mitigated libs are an optional VS component).
+It compiles `@homebridge/node-pty-prebuilt-multiarch` against the Electron headers and
+works around winpty's commit-hash bats and the `SpectreMitigation` flag. It also overlays
+`patches/windowsConoutConnection.js`, which drops node-pty's `worker_threads.Worker` (the
+Electron renderer cannot create Workers) and connects the conout pipe directly (safe under
+winpty, which this plugin forces via `useConpty:false`).
 
-## Roadmap
+## Deploy
 
-- v0.2 — auto-detect profiles from `~/.claude-profiles.sh`; bundled prebuilt node-pty
-- v0.3 — streaming headless output (`--output-format stream-json`) live into a note
-- v0.3 — per-skill default profile; plugin/project skill namespaces
+```powershell
+pwsh -File scripts/deploy.ps1
+```
 
-## Security note
+Copies `main.js`, `manifest.json`, `styles.css` and the node-pty payload into
+`<vault>/.obsidian/plugins/terminal-buttons/`. Reload Obsidian and enable the plugin.
 
-Profiles execute arbitrary commands with your environment. Don't point `command` at
-anything you wouldn't run in a terminal yourself.
+## Notes
+
+- Buttons type into the **running shell** (no per-button process spawn), so a macro like
+  `cla-sha<enter>` relies on the shell (pwsh) resolving `cla-sha` from PATH.
+- Security: macros and the shell run with your environment. Only configure commands you'd
+  run in a terminal yourself.
