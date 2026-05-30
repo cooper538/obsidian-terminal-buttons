@@ -1,7 +1,7 @@
 {
-  "name": "obsidian-skill-runner",
-  "version": "0.1.0",
-  "description": "Launch Claude Code skills and any CLI from Obsidian.",
+  "name": "obsidian-terminal-buttons",
+  "version": "0.2.0",
+  "description": "Embedded terminal with configurable macro buttons for Obsidian.",
   "main": "main.js",
   "scripts": {
     "dev": "node esbuild.config.mjs",
