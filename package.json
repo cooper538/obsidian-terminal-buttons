@@ -1,0 +1,32 @@
+{
+  "name": "obsidian-skill-runner",
+  "version": "0.1.0",
+  "description": "Launch Claude Code skills and any CLI from Obsidian.",
+  "main": "main.js",
+  "scripts": {
+    "dev": "node esbuild.config.mjs",
+    "build": "tsc -noEmit -skipLibCheck && node esbuild.config.mjs production",
+    "rebuild-pty": "electron-rebuild -v %ELECTRON_VERSION% -m ./ -w node-pty"
+  },
+  "keywords": [
+    "obsidian",
+    "claude",
+    "cli",
+    "skills",
+    "terminal"
+  ],
+  "license": "MIT",
+  "devDependencies": {
+    "@types/node": "^20.11.0",
+    "@electron/rebuild": "^3.6.0",
+    "builtin-modules": "^3.3.0",
+    "esbuild": "^0.20.0",
+    "obsidian": "latest",
+    "typescript": "^5.4.0"
+  },
+  "dependencies": {
+    "@xterm/addon-fit": "^0.10.0",
+    "@xterm/xterm": "^5.5.0",
+    "node-pty": "^1.0.0"
+  }
+}

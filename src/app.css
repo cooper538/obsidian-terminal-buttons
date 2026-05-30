@@ -1,0 +1,44 @@
+/* Skill Runner — terminal view styling */
+.skill-runner-terminal-view {
+  padding: 0;
+  height: 100%;
+}
+
+.skill-runner-terminal-host {
+  width: 100%;
+  height: 100%;
+  background-color: var(--background-primary);
+}
+
+.skill-runner-terminal-host .xterm {
+  padding: 6px 8px;
+  height: 100%;
+}
+
+.skill-runner-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--background-modifier-border);
+  font-size: var(--font-ui-smaller);
+}
+
+.skill-runner-toolbar .skill-runner-status {
+  color: var(--text-muted);
+  margin-left: auto;
+}
+
+/* Settings — profile cards */
+.skill-runner-profile-card {
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-m);
+  padding: 8px 12px;
+  margin-bottom: 12px;
+}
+
+.skill-runner-profile-card .setting-item {
+  border-top: none;
+  padding-top: 6px;
+  padding-bottom: 6px;
+}

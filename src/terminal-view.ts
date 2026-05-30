@@ -1,0 +1,140 @@
+import { ItemView, WorkspaceLeaf, Notice } from "obsidian";
+import { Terminal } from "@xterm/xterm";
+import { FitAddon } from "@xterm/addon-fit";
+import { IPty, spawnPty } from "./pty";
+import { ResolvedLaunch } from "./profiles";
+
+export const TERMINAL_VIEW_TYPE = "skill-runner-terminal";
+
+export class TerminalView extends ItemView {
+  private term: Terminal | null = null;
+  private fit: FitAddon | null = null;
+  private pty: IPty | null = null;
+  private resizeObserver: ResizeObserver | null = null;
+  private statusEl: HTMLElement | null = null;
+  private hostEl: HTMLElement | null = null;
+  private current: ResolvedLaunch | null = null;
+
+  constructor(leaf: WorkspaceLeaf) {
+    super(leaf);
+  }
+
+  getViewType(): string {
+    return TERMINAL_VIEW_TYPE;
+  }
+
+  getDisplayText(): string {
+    return "Skill Runner";
+  }
+
+  getIcon(): string {
+    return "terminal-square";
+  }
+
+  async onOpen(): Promise<void> {
+    const root = this.contentEl;
+    root.empty();
+    root.addClass("skill-runner-terminal-view");
+
+    const toolbar = root.createDiv({ cls: "skill-runner-toolbar" });
+    const restartBtn = toolbar.createEl("button", { text: "Restart" });
+    restartBtn.onclick = () => this.current && this.run(this.current);
+    const killBtn = toolbar.createEl("button", { text: "Kill" });
+    killBtn.onclick = () => this.disposePty();
+    this.statusEl = toolbar.createDiv({ cls: "skill-runner-status", text: "idle" });
+
+    this.hostEl = root.createDiv({ cls: "skill-runner-terminal-host" });
+
+    this.term = new Terminal({
+      fontFamily: "var(--font-monospace)",
+      fontSize: 13,
+      cursorBlink: true,
+      allowProposedApi: true,
+    });
+    this.fit = new FitAddon();
+    this.term.loadAddon(this.fit);
+    this.term.open(this.hostEl);
+
+    this.term.onData((data) => this.pty?.write(data));
+
+    this.resizeObserver = new ResizeObserver(() => this.refit());
+    this.resizeObserver.observe(this.hostEl);
+    this.refit();
+  }
+
+  async onClose(): Promise<void> {
+    this.resizeObserver?.disconnect();
+    this.disposePty();
+    this.term?.dispose();
+    this.term = null;
+  }
+
+  private refit(): void {
+    if (!this.fit || !this.term) return;
+    try {
+      this.fit.fit();
+      this.pty?.resize(this.term.cols, this.term.rows);
+    } catch {
+      /* size not ready yet */
+    }
+  }
+
+  private setStatus(text: string): void {
+    if (this.statusEl) this.statusEl.setText(text);
+  }
+
+  private disposePty(): void {
+    if (this.pty) {
+      try {
+        this.pty.kill();
+      } catch {
+        /* already gone */
+      }
+      this.pty = null;
+      this.setStatus("stopped");
+    }
+  }
+
+  /** Launch (or relaunch) a resolved profile in this terminal. */
+  run(launch: ResolvedLaunch): void {
+    if (!this.term) return;
+    this.disposePty();
+    this.current = launch;
+    this.term.reset();
+
+    try {
+      this.pty = spawnPty(launch.command, launch.args, {
+        cwd: launch.cwd,
+        env: launch.env,
+        cols: this.term.cols || 80,
+        rows: this.term.rows || 24,
+      });
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e);
+      this.term.writeln(`\x1b[31m${msg}\x1b[0m`);
+      this.setStatus("error");
+      new Notice("Skill Runner: " + msg);
+      return;
+    }
+
+    this.setStatus(`running: ${launch.command}`);
+
+    let sent = false;
+    const maybeSend = () => {
+      if (sent || !launch.sendOnReady) return;
+      sent = true;
+      this.pty?.write(launch.sendOnReady + (launch.submitOnSend ? "\r" : ""));
+    };
+
+    this.pty.onData((data) => {
+      this.term?.write(data);
+      // Heuristic: send the skill once the CLI has produced its first output.
+      if (!sent) window.setTimeout(maybeSend, 600);
+    });
+
+    this.pty.onExit(({ exitCode }) => {
+      this.setStatus(`exited (${exitCode})`);
+      this.pty = null;
+    });
+  }
+}
