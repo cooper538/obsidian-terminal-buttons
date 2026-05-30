@@ -5,7 +5,9 @@ import { Shortcut, TerminalSettings } from "./types";
 export const DEFAULT_SETTINGS: TerminalSettings = {
   shell: {
     command: "pwsh",
-    args: [],
+    // -NoLogo hides the startup banner. Add -NoProfile too if you also want to
+    // skip the "Loading personal and system profiles took …" line (loses profile).
+    args: ["-NoLogo"],
     env: {},
     cwd: "",
   },
