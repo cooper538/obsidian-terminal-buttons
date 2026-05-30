@@ -1,6 +1,7 @@
 import { ItemView, WorkspaceLeaf, Notice } from "obsidian";
 import { Terminal } from "@xterm/xterm";
 import { FitAddon } from "@xterm/addon-fit";
+import { WebglAddon } from "@xterm/addon-webgl";
 import { IPty, spawnPty } from "./pty";
 import { ResolvedLaunch } from "./profiles";
 
@@ -45,15 +46,39 @@ export class TerminalView extends ItemView {
 
     this.hostEl = root.createDiv({ cls: "skill-runner-terminal-host" });
 
+    const styles = getComputedStyle(document.body);
+    const cssVar = (name: string, fallback: string) =>
+      styles.getPropertyValue(name).trim() || fallback;
+
     this.term = new Terminal({
-      fontFamily: "var(--font-monospace)",
+      fontFamily:
+        "'CommitMono', 'Cascadia Mono', 'JetBrains Mono', Consolas, 'Courier New', monospace",
       fontSize: 13,
+      lineHeight: 1.1,
       cursorBlink: true,
       allowProposedApi: true,
+      allowTransparency: true,
+      scrollback: 5000,
+      theme: {
+        background: "rgba(0,0,0,0)",
+        foreground: cssVar("--text-normal", "#dcddde"),
+        cursor: cssVar("--text-accent", "#ffffff"),
+        selectionBackground: cssVar("--text-selection", "rgba(255,255,255,0.2)"),
+      },
     });
     this.fit = new FitAddon();
     this.term.loadAddon(this.fit);
     this.term.open(this.hostEl);
+
+    // WebGL renderer = crisp text; fall back to the default DOM renderer.
+    try {
+      const webgl = new WebglAddon();
+      webgl.onContextLoss(() => webgl.dispose());
+      this.term.loadAddon(webgl);
+      console.log("Skill Runner: WebGL renderer active");
+    } catch (e) {
+      console.warn("Skill Runner: WebGL unavailable, using DOM renderer", e);
+    }
 
     this.term.onData((data) => this.pty?.write(data));
 

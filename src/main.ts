@@ -175,9 +175,8 @@ export default class SkillRunnerPlugin extends Plugin {
     let leaf: WorkspaceLeaf | null =
       workspace.getLeavesOfType(TERMINAL_VIEW_TYPE)[0] ?? null;
     if (!leaf) {
-      // Open in a roomy main-area tab rather than the cramped right sidebar.
-      leaf = workspace.getLeaf("tab");
-      await leaf.setViewState({ type: TERMINAL_VIEW_TYPE, active: true });
+      leaf = workspace.getRightLeaf(false);
+      await leaf?.setViewState({ type: TERMINAL_VIEW_TYPE, active: true });
     }
     if (leaf) workspace.revealLeaf(leaf);
     const view = leaf?.view;
