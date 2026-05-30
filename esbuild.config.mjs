@@ -33,6 +33,7 @@ const ctx = await esbuild.context({
     "obsidian",
     "electron",
     "node-pty",
+    "@homebridge/node-pty-prebuilt-multiarch",
     "@electron/remote",
     ...builtins,
   ],

@@ -25,24 +25,32 @@ interface NodePty {
 
 let cached: NodePty | null | undefined;
 
+// Try the prebuilt multiarch fork first, then the official module. Whichever
+// ships a binary matching Obsidian's Electron ABI wins.
+const PTY_MODULES = ["@homebridge/node-pty-prebuilt-multiarch", "node-pty"];
+
 /**
  * node-pty is a native module and must be ABI-matched to Obsidian's Electron.
  * We load it lazily so the rest of the plugin still works (headless mode) even
- * when the binary hasn't been rebuilt yet.
+ * when no compatible binary is present.
  */
 export function loadPty(): NodePty {
   if (cached === undefined) {
-    try {
-      // eslint-disable-next-line @typescript-eslint/no-var-requires
-      cached = require("node-pty") as NodePty;
-    } catch (e) {
-      cached = null;
-      console.error("Skill Runner: failed to load node-pty", e);
+    cached = null;
+    for (const mod of PTY_MODULES) {
+      try {
+        // eslint-disable-next-line @typescript-eslint/no-var-requires
+        cached = require(mod) as NodePty;
+        break;
+      } catch (e) {
+        console.warn(`Skill Runner: could not load ${mod}`, e);
+      }
     }
   }
   if (!cached) {
     throw new Error(
-      "node-pty is not available. Run `npm run rebuild-pty` (electron-rebuild against Obsidian's Electron version), or use a headless profile instead."
+      "No ABI-compatible node-pty binary found for this Obsidian/Electron build. " +
+        "Compile it from source (VS Build Tools + `npx electron-rebuild`), or use a headless profile instead."
     );
   }
   return cached;
