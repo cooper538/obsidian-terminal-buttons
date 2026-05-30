@@ -81,10 +81,16 @@ export function spawnPty(command: string, args: string[], opts: SpawnOpts): IPty
   const pty = loadPty();
   const env = { ...process.env, ...opts.env } as NodeJS.ProcessEnv;
 
-  // On Windows, .cmd/.bat wrappers (e.g. cla-sha.cmd) must run through cmd.exe.
+  // On Windows, route through cmd.exe when the command is a .cmd/.bat wrapper
+  // (e.g. cla-sha.cmd) OR a bare name like "claude" — cmd.exe handles PATH and
+  // extension (.exe) resolution, which conpty does not do for us.
   const isWin = os.platform() === "win32";
   const lower = command.toLowerCase();
-  if (isWin && (lower.endsWith(".cmd") || lower.endsWith(".bat"))) {
+  const isRooted =
+    path.isAbsolute(command) || command.includes("\\") || command.includes("/");
+  const viaShell =
+    isWin && (lower.endsWith(".cmd") || lower.endsWith(".bat") || !isRooted);
+  if (viaShell) {
     return pty.spawn("cmd.exe", ["/c", command, ...args], {
       name: "xterm-256color",
       cols: opts.cols,
