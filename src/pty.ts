@@ -20,6 +20,7 @@ interface NodePty {
       rows?: number;
       cwd?: string;
       env?: NodeJS.ProcessEnv;
+      useConpty?: boolean;
     }
   ): IPty;
 }
@@ -90,21 +91,20 @@ export function spawnPty(command: string, args: string[], opts: SpawnOpts): IPty
     path.isAbsolute(command) || command.includes("\\") || command.includes("/");
   const viaShell =
     isWin && (lower.endsWith(".cmd") || lower.endsWith(".bat") || !isRooted);
-  if (viaShell) {
-    return pty.spawn("cmd.exe", ["/c", command, ...args], {
-      name: "xterm-256color",
-      cols: opts.cols,
-      rows: opts.rows,
-      cwd: opts.cwd,
-      env,
-    });
-  }
 
-  return pty.spawn(command, args, {
+  const spawnOpts = {
     name: "xterm-256color",
     cols: opts.cols,
     rows: opts.rows,
     cwd: opts.cwd,
     env,
-  });
+    // Force winpty on Windows: ConPTY uses a worker_threads.Worker, which the
+    // Electron renderer Obsidian runs plugins in cannot create.
+    ...(isWin ? { useConpty: false } : {}),
+  };
+
+  if (viaShell) {
+    return pty.spawn("cmd.exe", ["/c", command, ...args], spawnOpts);
+  }
+  return pty.spawn(command, args, spawnOpts);
 }
