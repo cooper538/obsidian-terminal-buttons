@@ -15,7 +15,7 @@ import { runHeadless } from "./headless";
 import { SkillPicker, ProfilePicker, ArgsModal } from "./skill-picker";
 
 export default class SkillRunnerPlugin extends Plugin {
-  settings!: SkillRunnerSettings;
+  declare settings: SkillRunnerSettings;
   skills: DiscoveredSkill[] = [];
 
   async onload(): Promise<void> {
