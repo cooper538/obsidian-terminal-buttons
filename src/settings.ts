@@ -5,9 +5,10 @@ import { Shortcut, TerminalSettings } from "./types";
 export const DEFAULT_SETTINGS: TerminalSettings = {
   shell: {
     command: "pwsh",
-    // -NoLogo hides the startup banner. Add -NoProfile too if you also want to
-    // skip the "Loading personal and system profiles took …" line (loses profile).
-    args: ["-NoLogo"],
+    // -NoLogo hides the banner; -NoProfile skips your PowerShell profile
+    // (no oh-my-posh, no "Loading profiles took …"). Remove -NoProfile in
+    // settings if you want your profile customizations back.
+    args: ["-NoLogo", "-NoProfile"],
     env: {},
     cwd: "",
   },

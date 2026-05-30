@@ -30,8 +30,15 @@ if (Test-Path (Join-Path $rel "pty.node")) {
   New-Item -ItemType Directory -Force -Path "$destPkg\build\Release","$destPkg\lib" | Out-Null
   Copy-Item (Join-Path $srcPkg "package.json") $destPkg -Force
   Copy-Item (Join-Path $srcPkg "lib\*") "$destPkg\lib\" -Recurse -Force
-  Copy-Item "$rel\*.node","$rel\winpty.dll","$rel\winpty-agent.exe" "$destPkg\build\Release\" -Force
-  Write-Output "deployed plugin + node-pty payload -> $dest"
+  # Native binaries rarely change and get locked while Obsidian runs — copy only
+  # if missing, and tolerate locks (best-effort).
+  foreach ($f in @("pty.node","conpty.node","conpty_console_list.node","winpty.dll","winpty-agent.exe")) {
+    $target = Join-Path "$destPkg\build\Release" $f
+    if (-not (Test-Path $target)) {
+      try { Copy-Item (Join-Path $rel $f) $target -Force } catch { Write-Output "skip locked: $f" }
+    }
+  }
+  Write-Output "deployed plugin (+ node-pty payload) -> $dest"
 } else {
   Write-Output "WARNING: node-pty not built (run scripts/rebuild-pty.ps1). Deployed JS only -> $dest"
 }
