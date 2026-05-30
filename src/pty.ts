@@ -103,8 +103,15 @@ export function spawnPty(command: string, args: string[], opts: SpawnOpts): IPty
     ...(isWin ? { useConpty: false } : {}),
   };
 
-  if (viaShell) {
-    return pty.spawn("cmd.exe", ["/c", command, ...args], spawnOpts);
-  }
-  return pty.spawn(command, args, spawnOpts);
+  const finalCommand = viaShell ? "cmd.exe" : command;
+  const finalArgs = viaShell ? ["/c", command, ...args] : args;
+  console.log("Skill Runner: spawnPty", {
+    command: finalCommand,
+    args: finalArgs,
+    cwd: spawnOpts.cwd,
+    viaShell,
+    useConpty: (spawnOpts as { useConpty?: boolean }).useConpty,
+    pathHasWinGet: (env.PATH || env.Path || "").includes("WinGet"),
+  });
+  return pty.spawn(finalCommand, finalArgs, spawnOpts);
 }

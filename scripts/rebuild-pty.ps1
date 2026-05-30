@@ -60,6 +60,15 @@ node $gyp rebuild
 if ($LASTEXITCODE -ne 0) { Pop-Location; throw "node-gyp rebuild failed" }
 Pop-Location
 
+# --- patch 3: Obsidian's renderer cannot create worker_threads.Worker, which
+#     node-pty's ConoutConnection uses. Overlay a patched build that connects
+#     the conout pipe directly on the main thread (safe under winpty).
+$patched = Join-Path $repo "patches\windowsConoutConnection.js"
+if (Test-Path $patched) {
+  Copy-Item $patched (Join-Path $pkg "lib\windowsConoutConnection.js") -Force
+  Write-Output "applied patch: windowsConoutConnection.js (no worker_threads)"
+}
+
 # --- deploy runtime payload into the vault plugin
 $src  = Join-Path $pkg "build\Release"
 $destPkg = Join-Path $VaultPlugin "node_modules\@homebridge\node-pty-prebuilt-multiarch"

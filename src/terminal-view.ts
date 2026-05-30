@@ -101,6 +101,7 @@ export class TerminalView extends ItemView {
     this.disposePty();
     this.current = launch;
     this.term.reset();
+    console.log("Skill Runner: launching", launch);
 
     try {
       this.pty = spawnPty(launch.command, launch.args, {
@@ -111,6 +112,7 @@ export class TerminalView extends ItemView {
       });
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
+      console.error("Skill Runner: spawn failed", e);
       this.term.writeln(`\x1b[31m${msg}\x1b[0m`);
       this.setStatus("error");
       new Notice("Skill Runner: " + msg);
