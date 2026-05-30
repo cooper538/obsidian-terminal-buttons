@@ -62,19 +62,37 @@ A *profile* captures the same thing explicitly:
 
 ## Build
 
+### Plugin bundle
+
 ```bash
 npm install
-npm run build
-# interactive terminal needs node-pty matched to Obsidian's Electron:
-set ELECTRON_VERSION=<obsidian's electron, e.g. 32.2.5>
-npm run rebuild-pty
+npm run build   # tsc typecheck + esbuild -> main.js, styles.css
 ```
 
 Copy `main.js`, `manifest.json`, `styles.css` into
-`<vault>/.obsidian/plugins/skill-runner/` and enable it.
+`<vault>/.obsidian/plugins/skill-runner/` and enable it. Headless mode works
+with just this.
 
-> Find Obsidian's Electron version: open the developer console (Ctrl+Shift+I) and run
-> `process.versions.electron`.
+### Native terminal (node-pty)
+
+The interactive terminal needs a `node-pty` binary matching Obsidian's Electron
+ABI. Find it via the developer console (Ctrl+Shift+I): `process.versions.modules`
+(ABI) and `process.versions.electron`. Prebuilt binaries lag behind new Electron
+(e.g. Electron 39 = ABI 140), so compile from source:
+
+Prereqs: Node, VS with **Desktop development with C++** (MSVC + Windows SDK),
+Python 3, and `npm i -D node-gyp@latest` (≥ 12.1 understands VS 2026 / toolset v145).
+
+```powershell
+pwsh -File scripts/rebuild-pty.ps1 -ElectronVersion 39.8.3
+```
+
+The script compiles `@homebridge/node-pty-prebuilt-multiarch` against the given
+Electron headers and copies the runtime payload (`*.node`, `winpty.dll`,
+`winpty-agent.exe`, `lib/`) into the vault plugin's `node_modules/`. It also
+works around two quirks: winpty's `GetCommitHash.bat`/`UpdateGenVersion.bat`
+(fail outside a git checkout — header is pre-generated) and the `SpectreMitigation`
+flag (disabled, since Spectre-mitigated libs are an optional VS component).
 
 ## Roadmap
 
