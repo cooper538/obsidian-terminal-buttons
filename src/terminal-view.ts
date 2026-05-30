@@ -122,16 +122,24 @@ export class TerminalView extends ItemView {
     this.setStatus(`running: ${launch.command}`);
 
     let sent = false;
-    const maybeSend = () => {
+    let scheduled = false;
+    const sendNow = () => {
       if (sent || !launch.sendOnReady) return;
       sent = true;
-      this.pty?.write(launch.sendOnReady + (launch.submitOnSend ? "\r" : ""));
+      // Type the command first, then submit Enter as a SEPARATE write after a
+      // short gap — sending "/skill\r" in one write lets the TUI's slash-command
+      // dropdown swallow the Enter, so the line never runs.
+      this.pty?.write(launch.sendOnReady);
+      if (launch.submitOnSend) window.setTimeout(() => this.pty?.write("\r"), 350);
     };
 
     this.pty.onData((data) => {
       this.term?.write(data);
-      // Heuristic: send the skill once the CLI has produced its first output.
-      if (!sent) window.setTimeout(maybeSend, 600);
+      // Give the CLI time to finish booting its TUI before typing into it.
+      if (!sent && !scheduled) {
+        scheduled = true;
+        window.setTimeout(sendNow, 1200);
+      }
     });
 
     this.pty.onExit(({ exitCode }) => {
