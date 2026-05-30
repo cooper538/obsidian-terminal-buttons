@@ -16,12 +16,14 @@ export const DEFAULT_SETTINGS: SkillRunnerSettings = {
       id: "cla-sha",
       label: "Claude — shared profile (interactive)",
       command: "claude",
-      launchArgs: [],
+      // Pass the skill as the positional prompt: `claude "/status"` launches the
+      // TUI and runs it — far more reliable than typing keystrokes into the TUI.
+      launchArgs: ["{prompt}"],
       env: { CLAUDE_CONFIG_DIR: "%USERPROFILE%\\.claude-shared" },
       cwd: "",
       mode: "interactive",
-      sendOnReady: "{prompt}",
-      submitOnSend: true,
+      sendOnReady: "",
+      submitOnSend: false,
     },
     {
       id: "claude-headless",

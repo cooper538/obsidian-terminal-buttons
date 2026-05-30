@@ -68,6 +68,22 @@ export default class SkillRunnerPlugin extends Plugin {
 
   async loadSettings(): Promise<void> {
     this.settings = Object.assign({}, DEFAULT_SETTINGS, await this.loadData());
+    // Migrate old keystroke-based interactive profiles to arg-passing, which is
+    // reliable (no TUI timing). `claude "{prompt}"` runs the skill on launch.
+    let migrated = false;
+    for (const p of this.settings.profiles) {
+      if (
+        p.mode === "interactive" &&
+        p.launchArgs.length === 0 &&
+        p.sendOnReady.includes("{prompt}")
+      ) {
+        p.launchArgs = ["{prompt}"];
+        p.sendOnReady = "";
+        p.submitOnSend = false;
+        migrated = true;
+      }
+    }
+    if (migrated) await this.saveSettings();
   }
 
   async saveSettings(): Promise<void> {
