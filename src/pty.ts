@@ -1,4 +1,5 @@
 import * as os from "os";
+import * as path from "path";
 
 /** Minimal subset of node-pty's IPty we rely on. */
 export interface IPty {
@@ -29,6 +30,13 @@ let cached: NodePty | null | undefined;
 // ships a binary matching Obsidian's Electron ABI wins.
 const PTY_MODULES = ["@homebridge/node-pty-prebuilt-multiarch", "node-pty"];
 
+// Obsidian does not resolve a plugin's own node_modules, so we require the
+// native module by absolute path under the plugin folder.
+let pluginDir = "";
+export function setPluginDir(dir: string): void {
+  pluginDir = dir;
+}
+
 /**
  * node-pty is a native module and must be ABI-matched to Obsidian's Electron.
  * We load it lazily so the rest of the plugin still works (headless mode) even
@@ -37,20 +45,26 @@ const PTY_MODULES = ["@homebridge/node-pty-prebuilt-multiarch", "node-pty"];
 export function loadPty(): NodePty {
   if (cached === undefined) {
     cached = null;
+    const candidates: string[] = [];
     for (const mod of PTY_MODULES) {
+      if (pluginDir) candidates.push(path.join(pluginDir, "node_modules", mod));
+      candidates.push(mod);
+    }
+    for (const candidate of candidates) {
       try {
         // eslint-disable-next-line @typescript-eslint/no-var-requires
-        cached = require(mod) as NodePty;
+        cached = require(candidate) as NodePty;
+        console.log(`Skill Runner: loaded node-pty from ${candidate}`);
         break;
       } catch (e) {
-        console.warn(`Skill Runner: could not load ${mod}`, e);
+        console.warn(`Skill Runner: could not load ${candidate}`, e);
       }
     }
   }
   if (!cached) {
     throw new Error(
       "No ABI-compatible node-pty binary found for this Obsidian/Electron build. " +
-        "Compile it from source (VS Build Tools + `npx electron-rebuild`), or use a headless profile instead."
+        "Compile it from source (scripts/rebuild-pty.ps1), or use a headless profile instead."
     );
   }
   return cached;

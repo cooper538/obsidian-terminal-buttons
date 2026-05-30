@@ -11,6 +11,7 @@ import { DEFAULT_SETTINGS, SkillRunnerSettingTab } from "./settings";
 import { discoverSkills } from "./discovery";
 import { buildPrompt, resolveProfile, RunContext } from "./profiles";
 import { TerminalView, TERMINAL_VIEW_TYPE } from "./terminal-view";
+import { setPluginDir } from "./pty";
 import { runHeadless } from "./headless";
 import { SkillPicker, ProfilePicker, ArgsModal } from "./skill-picker";
 
@@ -20,6 +21,9 @@ export default class SkillRunnerPlugin extends Plugin {
 
   async onload(): Promise<void> {
     await this.loadSettings();
+
+    const base = this.vaultPath();
+    if (base && this.manifest.dir) setPluginDir(path.join(base, this.manifest.dir));
 
     this.registerView(TERMINAL_VIEW_TYPE, (leaf) => new TerminalView(leaf));
 
