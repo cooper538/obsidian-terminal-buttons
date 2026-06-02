@@ -10,11 +10,13 @@
   },
   "keywords": [
     "obsidian",
-    "claude",
-    "cli",
-    "skills",
-    "terminal"
+    "terminal",
+    "macro",
+    "shell",
+    "pty",
+    "xterm"
   ],
+  "author": "Tomáš Starenko",
   "license": "MIT",
   "devDependencies": {
     "@electron/rebuild": "^3.6.0",

@@ -69,7 +69,7 @@ var ConoutConnection = /** @class */ (function () {
         this._useConptyDll = _useConptyDll;
         this._isDisposed = false;
         this._onReady = new eventEmitter2_1.EventEmitter2();
-        // PATCHED (Skill Runner): Obsidian's renderer process cannot create a
+        // PATCHED (Terminal Buttons): Obsidian's renderer process cannot create a
         // worker_threads.Worker. Skip the relay worker and connect the conout
         // pipe directly on the main thread. Safe because we force winpty
         // (useConpty:false); the ConPTY ClosePseudoConsole deadlock that this
@@ -90,7 +90,7 @@ var ConoutConnection = /** @class */ (function () {
         this._drainDataAndClose();
     };
     ConoutConnection.prototype.connectSocket = function (socket) {
-        // PATCHED (Skill Runner): connect the real conout pipe directly (no relay worker).
+        // PATCHED (Terminal Buttons): connect the real conout pipe directly (no relay worker).
         socket.connect(this._conoutPipeName);
     };
     ConoutConnection.prototype._drainDataAndClose = function () {
@@ -101,7 +101,7 @@ var ConoutConnection = /** @class */ (function () {
         this._drainTimeout = setTimeout(function () { return _this._destroySocket(); }, FLUSH_DATA_INTERVAL);
     };
     ConoutConnection.prototype._destroySocket = function () {
-        // PATCHED (Skill Runner): no relay worker to terminate.
+        // PATCHED (Terminal Buttons): no relay worker to terminate.
     };
     return ConoutConnection;
 }());

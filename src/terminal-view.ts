@@ -7,7 +7,7 @@ import { parseMacro, runMacro } from "./macro";
 import { substitute } from "./util";
 import type TerminalButtonsPlugin from "./main";
 
-export const TERMINAL_VIEW_TYPE = "skill-runner-terminal";
+export const TERMINAL_VIEW_TYPE = "terminal-buttons-terminal";
 
 export class TerminalView extends ItemView {
   private term: Terminal | null = null;
@@ -37,16 +37,16 @@ export class TerminalView extends ItemView {
   async onOpen(): Promise<void> {
     const root = this.contentEl;
     root.empty();
-    root.addClass("skill-runner-terminal-view");
+    root.addClass("tb-terminal-view");
 
-    const toolbar = root.createDiv({ cls: "skill-runner-toolbar" });
+    const toolbar = root.createDiv({ cls: "tb-toolbar" });
     toolbar.createEl("button", { text: "Clear" }).onclick = () => this.clear();
     toolbar.createEl("button", { text: "Restart" }).onclick = () => this.startShell();
     toolbar.createEl("button", { text: "Kill" }).onclick = () => this.disposePty();
-    this.shortcutsEl = toolbar.createDiv({ cls: "skill-runner-shortcuts" });
-    this.statusEl = toolbar.createDiv({ cls: "skill-runner-status", text: "idle" });
+    this.shortcutsEl = toolbar.createDiv({ cls: "tb-shortcuts" });
+    this.statusEl = toolbar.createDiv({ cls: "tb-status", text: "idle" });
 
-    this.hostEl = root.createDiv({ cls: "skill-runner-terminal-host" });
+    this.hostEl = root.createDiv({ cls: "tb-terminal-host" });
 
     const styles = getComputedStyle(document.body);
     const cssVar = (name: string, fallback: string) =>

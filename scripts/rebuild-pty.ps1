@@ -7,26 +7,27 @@
   source and works around two winpty/build quirks.
 
   Prerequisites:
-    - Node on PATH (e.g. C:\nvm4w\nodejs)
+    - Node on PATH (pass -NodePath to prepend a specific install)
     - VS 2022/2026 with "Desktop development with C++" (MSVC + Windows SDK)
-    - Python 3.x
+    - Python 3.x (auto-detected, or pass -Python / set $env:PYTHON)
     - `npm i -D node-gyp@latest` already run in the repo (>= 12.1 for VS 2026)
 
   Usage:
     pwsh -File scripts/rebuild-pty.ps1 -ElectronVersion 39.8.3
+    pwsh -File scripts/rebuild-pty.ps1 -ElectronVersion 39.8.3 -VaultPlugin "C:\path\to\vault\.obsidian\plugins\terminal-buttons"
 #>
 param(
   [string]$ElectronVersion = "39.8.3",
-  [string]$NodePath = "C:\nvm4w\nodejs",
-  [string]$Python = "C:\Users\Tomas\AppData\Local\Programs\Python\Python312\python.exe",
-  [string]$VaultPlugin = "C:\Users\Tomas\My Drive\obsidian-personal\.obsidian\plugins\skill-runner"
+  [string]$NodePath = "",
+  [string]$Python = $env:PYTHON,
+  [string]$VaultPlugin = ""
 )
 $ErrorActionPreference = "Stop"
 $repo = Split-Path $PSScriptRoot -Parent
 $pkg  = Join-Path $repo "node_modules\@homebridge\node-pty-prebuilt-multiarch"
 
-$env:Path = "$NodePath;" + $env:Path
-if (Test-Path $Python) { $env:npm_config_python = $Python }
+if ($NodePath) { $env:Path = "$NodePath;" + $env:Path }
+if ($Python -and (Test-Path $Python)) { $env:npm_config_python = $Python }
 $env:npm_config_runtime = "electron"
 $env:npm_config_target  = $ElectronVersion
 $env:npm_config_disturl = "https://electronjs.org/headers"
@@ -69,12 +70,16 @@ if (Test-Path $patched) {
   Write-Output "applied patch: windowsConoutConnection.js (no worker_threads)"
 }
 
-# --- deploy runtime payload into the vault plugin
-$src  = Join-Path $pkg "build\Release"
-$destPkg = Join-Path $VaultPlugin "node_modules\@homebridge\node-pty-prebuilt-multiarch"
-New-Item -ItemType Directory -Force -Path "$destPkg\build\Release","$destPkg\lib" | Out-Null
-Copy-Item (Join-Path $pkg "package.json") $destPkg -Force
-Copy-Item (Join-Path $pkg "lib\*") "$destPkg\lib\" -Recurse -Force
-Copy-Item "$src\*.node","$src\winpty.dll","$src\winpty-agent.exe" "$destPkg\build\Release\" -Force
-
-Write-Output "Done: node-pty (electron $ElectronVersion) built and deployed to $destPkg"
+# --- optionally deploy the runtime payload into a vault plugin folder
+#     (skip when no -VaultPlugin given; scripts/deploy.ps1 copies it too)
+if ($VaultPlugin) {
+  $src  = Join-Path $pkg "build\Release"
+  $destPkg = Join-Path $VaultPlugin "node_modules\@homebridge\node-pty-prebuilt-multiarch"
+  New-Item -ItemType Directory -Force -Path "$destPkg\build\Release","$destPkg\lib" | Out-Null
+  Copy-Item (Join-Path $pkg "package.json") $destPkg -Force
+  Copy-Item (Join-Path $pkg "lib\*") "$destPkg\lib\" -Recurse -Force
+  Copy-Item "$src\*.node","$src\winpty.dll","$src\winpty-agent.exe" "$destPkg\build\Release\" -Force
+  Write-Output "Done: node-pty (electron $ElectronVersion) built and deployed to $destPkg"
+} else {
+  Write-Output "Done: node-pty (electron $ElectronVersion) built. Run scripts/deploy.ps1 to copy it into your vault."
+}

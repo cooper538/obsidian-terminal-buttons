@@ -4,6 +4,6 @@
   "version": "0.2.0",
   "minAppVersion": "1.5.0",
   "description": "An embedded terminal with configurable macro buttons — define buttons that type keystroke sequences (launch a CLI, wait, run a command) into a persistent shell.",
-  "author": "Tomáš",
+  "author": "Tomáš Starenko",
   "isDesktopOnly": true
 }

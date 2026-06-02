@@ -70,8 +70,23 @@ export default class TerminalButtonsPlugin extends Plugin {
   }
 
   private currentSelection(): string {
-    const view = this.app.workspace.getActiveViewOfType(MarkdownView);
-    return view?.editor.getSelection() ?? "";
+    // A macro button lives in the terminal pane, so by the time it fires the
+    // terminal is the active view and getActiveViewOfType(MarkdownView) is null.
+    // Fall back to the markdown editor showing the active file — CodeMirror
+    // keeps its selection after the editor loses focus.
+    const active = this.app.workspace.getActiveViewOfType(MarkdownView);
+    if (active) return active.editor.getSelection();
+
+    const file = this.app.workspace.getActiveFile();
+    let selection = "";
+    this.app.workspace.iterateAllLeaves((leaf) => {
+      const view = leaf.view;
+      if (view instanceof MarkdownView && view.file === file) {
+        const sel = view.editor.getSelection();
+        if (sel) selection = sel;
+      }
+    });
+    return selection;
   }
 
   private vaultPath(): string {

@@ -3,8 +3,8 @@
 An embedded terminal in Obsidian with **configurable macro buttons**. The panel runs a
 persistent shell (PowerShell by default) you can type into like any terminal, plus a
 toolbar of buttons you define. Each button plays a **macro** — a keystroke sequence —
-into the running shell. A button labelled "Claude" can run `cla-sha<enter>`; another can
-launch it, wait, and run a command.
+into the running shell. A button can run `git status<enter>`; another can launch a
+long-running command, wait, and send a follow-up keystroke.
 
 > Desktop only. Windows-focused (uses winpty); the build is generic.
 
@@ -28,8 +28,8 @@ Each button has a **label** and a **macro**. Macro syntax:
 | `<<` | literal `<` |
 | `{file}` `{path}` `{selection}` `{vaultPath}` | active-note vars |
 
-Example: `cla-sha<enter><wait:1500>/status<enter>` — launch the `cla-sha` CLI, wait for it
-to boot, type `/status`, submit.
+Example: `npm run dev<enter><wait:1500><ctrl-c>` — start a dev server, wait for it to boot,
+then send Ctrl-C. Or `git status<enter>` for a one-shot command.
 
 ### Toolbar
 `[Clear] [Restart] [Kill]` + one button per configured shortcut. Clear wipes the buffer,
@@ -62,7 +62,8 @@ winpty, which this plugin forces via `useConpty:false`).
 ## Deploy
 
 ```powershell
-pwsh -File scripts/deploy.ps1
+pwsh -File scripts/deploy.ps1 -VaultPlugins "C:\path\to\vault\.obsidian\plugins"
+# or set $env:OBSIDIAN_PLUGINS_DIR once and run: pwsh -File scripts/deploy.ps1
 ```
 
 Copies `main.js`, `manifest.json`, `styles.css` and the node-pty payload into
@@ -71,6 +72,6 @@ Copies `main.js`, `manifest.json`, `styles.css` and the node-pty payload into
 ## Notes
 
 - Buttons type into the **running shell** (no per-button process spawn), so a macro like
-  `cla-sha<enter>` relies on the shell (pwsh) resolving `cla-sha` from PATH.
+  `git status<enter>` relies on the shell (pwsh) resolving `git` from PATH.
 - Security: macros and the shell run with your environment. Only configure commands you'd
   run in a terminal yourself.

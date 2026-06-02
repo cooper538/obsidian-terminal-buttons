@@ -3,13 +3,18 @@
   Copies main.js, manifest.json, styles.css and the node-pty runtime payload
   into <vault>\.obsidian\plugins\terminal-buttons\.
 
-  Usage: pwsh -File scripts/deploy.ps1
+  Usage:
+    pwsh -File scripts/deploy.ps1 -VaultPlugins "C:\path\to\vault\.obsidian\plugins"
+  or set $env:OBSIDIAN_PLUGINS_DIR and run without arguments.
 #>
 param(
-  [string]$VaultPlugins = "C:\Users\Tomas\My Drive\obsidian-personal\.obsidian\plugins",
+  [string]$VaultPlugins = $env:OBSIDIAN_PLUGINS_DIR,
   [string]$PluginId = "terminal-buttons"
 )
 $ErrorActionPreference = "Stop"
+if (-not $VaultPlugins) {
+  throw "No vault plugins folder given. Pass -VaultPlugins <path> or set `$env:OBSIDIAN_PLUGINS_DIR."
+}
 $repo = Split-Path $PSScriptRoot -Parent
 $dest = Join-Path $VaultPlugins $PluginId
 

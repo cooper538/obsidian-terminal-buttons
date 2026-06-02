@@ -3,8 +3,8 @@
  *
  * Literal characters are sent as typed. `<...>` tokens are special keys or waits.
  * `<<` is a literal `<`. Examples:
- *   cla-sha<enter>
- *   cla-sha<enter><wait:1500>/status<enter>
+ *   git status<enter>
+ *   npm run dev<enter><wait:1500><ctrl-c>
  */
 
 export type MacroStep =
@@ -83,7 +83,7 @@ export function parseMacro(src: string): MacroStep[] {
       flush();
       const step = tokenToStep(token);
       if (step) steps.push(step);
-      else console.warn(`Skill Runner: unknown macro token <${token}>`);
+      else console.warn(`Terminal Buttons: unknown macro token <${token}>`);
       i = end + 1;
       continue;
     }

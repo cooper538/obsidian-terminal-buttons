@@ -53,12 +53,11 @@ export function loadPty(): NodePty {
     }
     for (const candidate of candidates) {
       try {
-        // eslint-disable-next-line @typescript-eslint/no-var-requires
         cached = require(candidate) as NodePty;
-        console.log(`Skill Runner: loaded node-pty from ${candidate}`);
+        console.log(`Terminal Buttons: loaded node-pty from ${candidate}`);
         break;
       } catch (e) {
-        console.warn(`Skill Runner: could not load ${candidate}`, e);
+        console.warn(`Terminal Buttons: could not load ${candidate}`, e);
       }
     }
   }
@@ -83,7 +82,7 @@ export function spawnPty(command: string, args: string[], opts: SpawnOpts): IPty
   const env = { ...process.env, ...opts.env } as NodeJS.ProcessEnv;
 
   // On Windows, route through cmd.exe when the command is a .cmd/.bat wrapper
-  // (e.g. cla-sha.cmd) OR a bare name like "claude" — cmd.exe handles PATH and
+  // (e.g. npm.cmd) OR a bare name like "node" — cmd.exe handles PATH and
   // extension (.exe) resolution, which conpty does not do for us.
   const isWin = os.platform() === "win32";
   const lower = command.toLowerCase();
@@ -105,13 +104,5 @@ export function spawnPty(command: string, args: string[], opts: SpawnOpts): IPty
 
   const finalCommand = viaShell ? "cmd.exe" : command;
   const finalArgs = viaShell ? ["/c", command, ...args] : args;
-  console.log("Skill Runner: spawnPty", {
-    command: finalCommand,
-    args: finalArgs,
-    cwd: spawnOpts.cwd,
-    viaShell,
-    useConpty: (spawnOpts as { useConpty?: boolean }).useConpty,
-    pathHasWinGet: (env.PATH || env.Path || "").includes("WinGet"),
-  });
   return pty.spawn(finalCommand, finalArgs, spawnOpts);
 }

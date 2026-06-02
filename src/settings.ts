@@ -14,11 +14,11 @@ export const DEFAULT_SETTINGS: TerminalSettings = {
   },
   fontSize: 13,
   shortcuts: [
-    { id: "claude", label: "Claude (shared)", macro: "cla-sha<enter>" },
+    { id: "git-status", label: "git status", macro: "git status<enter>" },
     {
-      id: "claude-status",
-      label: "Claude → status",
-      macro: "cla-sha<enter><wait:1500>/status<enter>",
+      id: "clear-ls",
+      label: "Clear → ls",
+      macro: "clear<enter><wait:300>ls<enter>",
     },
   ],
 };
@@ -132,7 +132,7 @@ export class TerminalSettingTab extends PluginSettingTab {
 
   private renderShortcut(containerEl: HTMLElement, sc: Shortcut): void {
     const s = this.plugin.settings;
-    const card = containerEl.createDiv({ cls: "skill-runner-profile-card" });
+    const card = containerEl.createDiv({ cls: "tb-button-card" });
     const save = async () => {
       await this.plugin.saveSettings();
       this.plugin.refreshTerminals();
@@ -159,7 +159,7 @@ export class TerminalSettingTab extends PluginSettingTab {
 
     new Setting(card)
       .setName("Macro")
-      .setDesc("e.g. cla-sha<enter><wait:1500>/status<enter>")
+      .setDesc("e.g. npm run dev<enter><wait:1500><ctrl-c>")
       .addTextArea((t) => {
         t.setValue(sc.macro).onChange(async (v) => {
           sc.macro = v;
