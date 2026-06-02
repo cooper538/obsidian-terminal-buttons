@@ -82,6 +82,7 @@ export class TerminalView extends ItemView {
     }
 
     this.term.onData((data) => this.pty?.write(data));
+    this.setupClipboard();
 
     this.resizeObserver = new ResizeObserver(() => this.refit());
     this.resizeObserver.observe(this.hostEl);
@@ -136,6 +137,62 @@ export class TerminalView extends ItemView {
 
   clear(): void {
     this.term?.clear();
+  }
+
+  /** Wire copy/paste — xterm doesn't bind clipboard keys itself. */
+  private setupClipboard(): void {
+    const term = this.term;
+    const host = this.hostEl;
+    if (!term || !host) return;
+
+    term.attachCustomKeyEventHandler((e) => this.handleClipboardKey(e));
+
+    // Right-click: copy when text is selected, otherwise paste (cmd.exe QuickEdit style).
+    host.addEventListener("contextmenu", (e) => {
+      e.preventDefault();
+      const sel = term.getSelection();
+      if (sel) {
+        this.copySelection(sel);
+      } else {
+        void this.paste();
+      }
+    });
+  }
+
+  private handleClipboardKey(e: KeyboardEvent): boolean {
+    if (e.type !== "keydown" || !e.ctrlKey || !this.term) return true;
+    const key = e.key.toLowerCase();
+
+    if (key === "c") {
+      const sel = this.term.getSelection();
+      // Copy when text is selected (or Shift forces it); bare Ctrl+C with no selection stays SIGINT.
+      if (sel) {
+        this.copySelection(sel);
+        return false;
+      }
+      return !e.shiftKey;
+    }
+
+    if (key === "v") {
+      void this.paste();
+      return false;
+    }
+
+    return true;
+  }
+
+  private copySelection(text: string): void {
+    void navigator.clipboard.writeText(text);
+    this.term?.clearSelection();
+  }
+
+  private async paste(): Promise<void> {
+    try {
+      const text = await navigator.clipboard.readText();
+      if (text) this.term?.paste(text);
+    } catch {
+      new Notice("Terminal: clipboard read failed");
+    }
   }
 
   /** Launch (or relaunch) the configured shell. */
