@@ -6,7 +6,10 @@
   "scripts": {
     "dev": "node esbuild.config.mjs",
     "build": "tsc -noEmit -skipLibCheck && node esbuild.config.mjs production",
-    "rebuild-pty": "electron-rebuild -v %ELECTRON_VERSION% -m ./ -w node-pty"
+    "rebuild-pty": "electron-rebuild -v %ELECTRON_VERSION% -m ./ -w node-pty",
+    "harness": "node dev/harness/run.mjs --interactive",
+    "harness:test": "node dev/harness/run.mjs",
+    "harness:shot": "node dev/harness/shot.mjs"
   },
   "keywords": [
     "obsidian",
@@ -22,6 +25,7 @@
     "@electron/rebuild": "^3.6.0",
     "@types/node": "^20.11.0",
     "builtin-modules": "^3.3.0",
+    "electron": "39.8.3",
     "esbuild": "^0.20.0",
     "node-gyp": "^12.3.0",
     "obsidian": "latest",

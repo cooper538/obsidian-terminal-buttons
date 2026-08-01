@@ -97,12 +97,20 @@ export function spawnPty(command: string, args: string[], opts: SpawnOpts): IPty
     rows: opts.rows,
     cwd: opts.cwd,
     env,
-    // Force winpty on Windows: ConPTY uses a worker_threads.Worker, which the
-    // Electron renderer Obsidian runs plugins in cannot create.
-    ...(isWin ? { useConpty: false } : {}),
   };
 
   const finalCommand = viaShell ? "cmd.exe" : command;
   const finalArgs = viaShell ? ["/c", command, ...args] : args;
-  return pty.spawn(finalCommand, finalArgs, spawnOpts);
+
+  // Prefer ConPTY (node-pty auto-selects it on Windows 10 1903+): TUI apps
+  // like Claude Code scroll their transcript into xterm's scrollback there,
+  // while winpty repaints them in place, leaving nothing to scroll. Needs the
+  // patched windowsConoutConnection.js (no worker_threads in the renderer).
+  try {
+    return pty.spawn(finalCommand, finalArgs, spawnOpts);
+  } catch (e) {
+    if (!isWin) throw e;
+    console.warn("Terminal Buttons: ConPTY spawn failed, falling back to winpty", e);
+    return pty.spawn(finalCommand, finalArgs, { ...spawnOpts, useConpty: false });
+  }
 }

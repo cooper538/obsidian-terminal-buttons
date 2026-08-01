@@ -1,5 +1,7 @@
 node_modules/
 main.js
+dev/harness/renderer.js
+dev/harness/shots/
 main.css
 styles.css
 *.js.map

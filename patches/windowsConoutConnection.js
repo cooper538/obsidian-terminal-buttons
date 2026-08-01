@@ -71,13 +71,17 @@ var ConoutConnection = /** @class */ (function () {
         this._onReady = new eventEmitter2_1.EventEmitter2();
         // PATCHED (Terminal Buttons): Obsidian's renderer process cannot create a
         // worker_threads.Worker. Skip the relay worker and connect the conout
-        // pipe directly on the main thread. Safe because we force winpty
-        // (useConpty:false); the ConPTY ClosePseudoConsole deadlock that this
-        // worker guards against does not apply to winpty.
-        setTimeout(function () { _this._onReady.fire(); }, 0);
+        // pipe directly on the main thread. The worker guarded against a ConPTY
+        // ClosePseudoConsole deadlock (microsoft/terminal#1810) that only hits
+        // pre-21H1 conhost builds; winpty never needed the worker at all.
     }
     Object.defineProperty(ConoutConnection.prototype, "onReady", {
-        get: function () { return this._onReady.event; },
+        // PATCHED: invoke the listener synchronously on registration. ConPTY's
+        // native PtyConnect blocks this very thread in ConnectNamedPipe until a
+        // conout client exists, so the client end must be opened (connectSocket
+        // -> uv_pipe_connect -> synchronous CreateFileW) before that call — a
+        // deferred setTimeout/microtask would never get to run.
+        get: function () { return function (listener) { return listener(); }; },
         enumerable: false,
         configurable: true
     });
